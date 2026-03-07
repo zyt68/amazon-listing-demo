@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amazon Listing Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background: #f4f4f4;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .upload-area {
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            border-color: #FF9900;
+            background-color: #fff8f0;
+        }
+
+        .upload-area.dragover {
+            border-color: #FF9900;
+            background-color: #fff8f0;
+        }
+
+        .image-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .image-item {
+            position: relative;
+            width: 100px;
+            height: 100px;
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 5px;
+        }
+
+        .image-item .remove-btn {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ff4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .progress-container {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background-color: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: #FF9900;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .result-tabs {
+            display: flex;
+            margin: 20px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab-btn.active {
+            border-bottom-color: #FF9900;
+            color: #FF9900;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .export-btn {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        .export-btn:hover {
+            background: #218838;
+        }
+
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 10px;
+            border: 1px solid #ddd;
+            margin: 5px 0;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .history-item:hover {
+            background: #f8f9fa;
+        }
+
+        .history-timestamp {
+            font-size: 12px;
+            color: #666;
+        }
+
+        input,
+        button,
+        textarea {
+            padding: 10px;
+            margin: 10px 0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #FF9900;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #e68a00;
+        }
+
+        .result {
+            background: #f9f9f9;
+            padding: 15px;
+            margin-top: 20px;
+            border-left: 4px solid #FF9900;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Amazon Listing Generator</h1>
+
+        <!-- 功能2: 图片生成 -->
+        <h2>Generate Listing from Images</h2>
+        <p>Upload product images (max 5MB each, supports JPEG/PNG/WebP/GIF)</p>
+
+        <!-- 拖拽上传区域 -->
+        <div class="upload-area" id="uploadArea">
+            <p>Drag & drop images here or click to select</p>
+            <input type="file" id="imageUpload" multiple accept="image/*" style="display: none;">
+            <button type="button" onclick="document.getElementById('imageUpload').click()">Select Images</button>
+        </div>
+
+        <!-- 图片预览区域 -->
+        <div class="image-preview" id="imagePreview"></div>
+
+        <!-- 生成按钮 -->
+        <button onclick="generateListing()" id="generateBtn">Generate Listing</button>
+
+        <!-- 进度条 -->
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p id="progressText">Processing images...</p>
+        </div>
+
+        <!-- 结果标签页 -->
+        <div class="result-tabs">
+            <button class="tab-btn active" onclick="switchTab('result')">Result</button>
+            <button class="tab-btn" onclick="switchTab('history')">History</button>
+        </div>
+
+        <!-- 结果内容 -->
+        <div id="resultTab" class="tab-content active result">
+            <div id="aiResult" style="display:none;">
+                <h3>Generated Listing</h3>
+                <div id="resultContent"></div>
+                <div id="exportButtons" style="margin-top: 15px;">
+                    <button class="export-btn" onclick="exportAsJSON()">Export JSON</button>
+                    <button class="export-btn" onclick="copyToClipboard()">Copy Text</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 历史记录内容 -->
+        <div id="historyTab" class="tab-content">
+            <h3>Generation History</h3>
+            <div class="history-list" id="historyList"></div>
+            <button onclick="clearHistory()" style="margin-top: 10px; background: #dc3545;">Clear History</button>
+        </div>
+    </div>
+
+    <script>
+        let uploadedFiles = [];
+        let currentResult = null;
+
+        // 拖拽上传功能
+        const uploadArea = document.getElementById('uploadArea');
+        const imageUpload = document.getElementById('imageUpload');
+        const imagePreview = document.getElementById('imagePreview');
+
+        // 拖拽事件
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = Array.from(e.dataTransfer.files);
+            handleFiles(files);
+        });
+
+        // 文件选择事件
+        imageUpload.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            handleFiles(files);
+        });
+
+        function handleFiles(files) {
+            // 过滤图片文件
+            const imageFiles = files.filter(file => file.type.startsWith('image/'));
+
+            // 检查文件数量限制
+            if (uploadedFiles.length + imageFiles.length > 5) {
+                alert('Maximum 5 images allowed');
+                return;
+            }
+
+            // 检查文件大小
+            const oversizedFiles = imageFiles.filter(file => file.size > 5 * 1024 * 1024);
+            if (oversizedFiles.length > 0) {
+                alert('Some files are too large (max 5MB each)');
+                return;
+            }
+
+            // 添加文件
+            uploadedFiles.push(...imageFiles);
+            updateImagePreview();
+        }
+
+        function updateImagePreview() {
+            imagePreview.innerHTML = '';
+            uploadedFiles.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const div = document.createElement('div');
+                    div.className = 'image-item';
+                    div.innerHTML = `
+                        <img src="${e.target.result}" alt="${file.name}">
+                        <button class="remove-btn" onclick="removeImage(${index})">×</button>
+                    `;
+                    imagePreview.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function removeImage(index) {
+            uploadedFiles.splice(index, 1);
+            updateImagePreview();
+        }
+
+        function switchTab(tabName) {
+            // 切换标签页
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            document.querySelector(`[onclick="switchTab('${tabName}')"]`).classList.add('active');
+            document.getElementById(tabName + 'Tab').classList.add('active');
+
+            if (tabName === 'history') {
+                loadHistory();
+            }
+        }
+
+        async function generateListing() {
+            if (uploadedFiles.length === 0) {
+                alert('Please upload at least one image');
+                return;
+            }
+
+            const generateBtn = document.getElementById('generateBtn');
+            const progressContainer = document.getElementById('progressContainer');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+
+            // 禁用按钮并显示进度
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Generating...';
+            progressContainer.style.display = 'block';
+            progressFill.style.width = '0%';
+            progressText.textContent = 'Preparing images...';
+
+            const formData = new FormData();
+            uploadedFiles.forEach(file => {
+                formData.append('images', file);
+            });
+
+            try {
+                // 模拟进度更新
+                progressFill.style.width = '30%';
+                progressText.textContent = 'Uploading images...';
+
+                const res = await fetch('/generate', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                progressFill.style.width = '70%';
+                progressText.textContent = 'Processing with AI...';
+
+                const data = await res.json();
+
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+
+                progressFill.style.width = '100%';
+                progressText.textContent = 'Complete!';
+
+                // 显示结果
+                displayResult(data);
+                currentResult = data;
+
+                // 切换到结果标签页
+                switchTab('result');
+
+            } catch (err) {
+                alert('Error: ' + err.message);
+                console.error('Generation error:', err);
+            } finally {
+                // 恢复按钮状态
+                generateBtn.disabled = false;
+                generateBtn.textContent = 'Generate Listing';
+                setTimeout(() => {
+                    progressContainer.style.display = 'none';
+                }, 2000);
+            }
+        }
+
+        function displayResult(data) {
+            const resultDiv = document.getElementById('aiResult');
+            const contentDiv = document.getElementById('resultContent');
+
+            let output = `<strong>Title:</strong> ${data.title || 'N/A'}\n\n`;
+            output += `<strong>Bullets:</strong>\n${(data.bullets || []).map(bullet => `• ${bullet}`).join('\n')}\n\n`;
+            output += `<strong>Description:</strong>\n${data.description || 'N/A'}\n\n`;
+
+            if (data.keywords) {
+                output += `<strong>Keywords:</strong> ${data.keywords.join(', ')}\n\n`;
+            }
+            if (data.category) {
+                output += `<strong>Category:</strong> ${data.category}`;
+            }
+
+            contentDiv.innerHTML = output.replace(/\n/g, '<br>');
+            resultDiv.style.display = 'block';
+        }
+
+        function exportAsJSON() {
+            if (!currentResult) return;
+
+            const dataStr = JSON.stringify(currentResult, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `amazon_listing_${Date.now()}.json`;
+            link.click();
+
+            URL.revokeObjectURL(url);
+        }
+
+        function copyToClipboard() {
+            if (!currentResult) return;
+
+            const text = `Title: ${currentResult.title}\n\nBullets:\n${currentResult.bullets.map(b => `• ${b}`).join('\n')}\n\nDescription:\n${currentResult.description}`;
+
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard!');
+            }).catch(() => {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('Copied to clipboard!');
+            });
+        }
+
+        async function loadHistory() {
+            try {
+                const res = await fetch('/history');
+                const history = await res.json();
+
+                const historyList = document.getElementById('historyList');
+                historyList.innerHTML = '';
+
+                if (history.length === 0) {
+                    historyList.innerHTML = '<p>No history available</p>';
+                    return;
+                }
+
+                history.reverse().forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'history-item';
+                    div.onclick = () => loadHistoryItem(item.id);
+
+                    const date = new Date(item.timestamp).toLocaleString();
+                    div.innerHTML = `
+                        <div><strong>${item.data.title || 'Untitled'}</strong></div>
+                        <div class="history-timestamp">${date}</div>
+                    `;
+
+                    historyList.appendChild(div);
+                });
+            } catch (err) {
+                console.error('Failed to load history:', err);
+            }
+        }
+
+        async function loadHistoryItem(itemId) {
+            try {
+                const res = await fetch(`/export/${itemId}`);
+                const data = await res.json();
+                displayResult(data);
+                currentResult = data;
+                switchTab('result');
+            } catch (err) {
+                alert('Failed to load history item');
+            }
+        }
+
+        async function clearHistory() {
+            if (!confirm('Are you sure you want to clear all history?')) return;
+
+            try {
+                await fetch('/clear_history', { method: 'POST' });
+                loadHistory();
+                alert('History cleared!');
+            } catch (err) {
+                alert('Failed to clear history');
+            }
+        }
+
+        // 页面加载时加载历史记录
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHistory();
+        });
+    </script>
+                document.getElementById('aiResult').textContent = "Error: " + err.message;
+                document.getElementById('aiResult').style.display = 'block';
+            }
+        }
+    </script>
+</body>
+
+</html>

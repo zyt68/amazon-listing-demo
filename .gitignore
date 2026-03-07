@@ -1,0 +1,55 @@
+# 环境变量文件
+.env
+.env.local
+.env.development
+.env.production
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.py~*
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+*.whl
+*.exe
+*.msi
+*.dll
+*.dylib
+*.a
+*.o
+*.so
+*.pyd
+*.pyw
+*.pyz
+*.pyz.py
+*.pyc
+*.pyo
+*.pyd
+*.pyw
+*.pyz
+*.pyz.py
+*.pyc
+*.pyo
+*.pyd
+*.pyw
+*.pyz
+*.pyz.py
+
+# VS Code
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln.docstates
+
+# 其他
+.DS_Store
+Thumbs.db
+.idea/
+*.log

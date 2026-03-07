@@ -1,0 +1,97 @@
+/* 响应式设计 */
+@media (max-width: 768px) {
+    .container {
+        margin: 10px;
+        padding: 15px;
+    }
+
+    .upload-area {
+        padding: 20px;
+    }
+
+    .image-preview {
+        justify-content: center;
+    }
+
+    .image-item {
+        width: 80px;
+        height: 80px;
+    }
+
+    .result-tabs {
+        flex-direction: column;
+    }
+
+    .tab-btn {
+        padding: 8px 16px;
+    }
+
+    .export-btn {
+        padding: 6px 12px;
+        font-size: 14px;
+        margin: 2px;
+    }
+}
+
+@media (max-width: 480px) {
+    h1 {
+        font-size: 24px;
+    }
+
+    h2 {
+        font-size: 18px;
+    }
+
+    .image-item {
+        width: 60px;
+        height: 60px;
+    }
+
+    .upload-area {
+        padding: 15px;
+    }
+
+    .upload-area p {
+        font-size: 14px;
+    }
+}
+
+/* 动画效果 */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.result {
+    animation: fadeIn 0.3s ease-in-out;
+}
+
+.image-item {
+    animation: fadeIn 0.2s ease-in-out;
+}
+
+/* 加载动画 */
+@keyframes pulse {
+    0% { opacity: 1; }
+    50% { opacity: 0.5; }
+    100% { opacity: 1; }
+}
+
+.progress-fill {
+    animation: pulse 1.5s infinite;
+}
+
+/* 按钮悬停效果 */
+button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    transition: all 0.2s ease;
+}
+
+/* 图片预览网格 */
+@media (min-width: 769px) {
+    .image-preview {
+        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        display: grid;
+    }
+}
